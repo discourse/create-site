@@ -18,6 +18,8 @@ describe("create-discourse-site Agent Skill", () => {
 
     assert.ok(content.includes("npx -y @discourse/create-site"));
     assert.ok(content.includes("--json"));
+    assert.ok(content.includes("--org-name"));
+    assert.ok(content.includes("--org-website"));
     assert.ok(content.includes("redirect_url"));
     assert.ok(content.includes("now add mcp support"));
     assert.ok(content.includes("https://id.discourse.com/auth.md"));

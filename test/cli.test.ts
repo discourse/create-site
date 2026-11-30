@@ -241,13 +241,13 @@ describe("CLI flows", () => {
       ["free", "pro"],
     );
 
-    // 5a. Step 1: create --json with missing name & plan asks ONLY for name and plan (excluding starter).
+    // 5a. Step 1: create --json with missing inputs asks for name, plan, and org details (excluding starter).
     const step5a = makeContext(["create", "--json"], { configDir, fetchImpl });
     assert.equal(await runCli(step5a.ctx), 2);
     const out5a = JSON.parse(step5a.stdout.text());
     assert.equal(out5a.code, "missing_input");
     assert.equal(out5a.step, 1);
-    assert.deepEqual(out5a.missing, ["name", "plan"]);
+    assert.deepEqual(out5a.missing, ["name", "plan", "org_name", "org_website"]);
     assert.deepEqual(
       out5a.available_plans.map((p: { plan: string }) => p.plan),
       ["free", "pro"],
@@ -261,9 +261,39 @@ describe("CLI flows", () => {
     assert.equal(await runCli(rejectedStarter.ctx), 1);
     assert.equal(JSON.parse(rejectedStarter.stdout.text()).code, "invalid_input");
 
-    // 5b. Step 2: create with name & plan returns plan-specific terms URLs.
+    // Passing invalid --org-website fails with invalid_input.
+    const rejectedOrgUrl = makeContext(
+      [
+        "create",
+        "--name",
+        "Agent Community",
+        "--plan",
+        "pro",
+        "--org-name",
+        "Acme Inc",
+        "--org-website",
+        "invalid-host",
+        "--json",
+      ],
+      { configDir, fetchImpl },
+    );
+    assert.equal(await runCli(rejectedOrgUrl.ctx), 1);
+    assert.equal(JSON.parse(rejectedOrgUrl.stdout.text()).code, "invalid_input");
+
+    // 5b. Step 2: create with name, plan & org details returns plan-specific terms URLs.
     const step5b = makeContext(
-      ["create", "--name", "Agent Community", "--plan", "pro", "--json"],
+      [
+        "create",
+        "--name",
+        "Agent Community",
+        "--plan",
+        "pro",
+        "--org-name",
+        "Acme Inc",
+        "--org-website",
+        "acme.example",
+        "--json",
+      ],
       { configDir, fetchImpl },
     );
     assert.equal(await runCli(step5b.ctx), 2);
@@ -277,6 +307,8 @@ describe("CLI flows", () => {
       hosting: "https://discourse.org/trial-terms",
       user: "https://discourse.org/user-terms",
     });
+    assert.match(out5b.next_steps[1], /--org-name "Acme Inc"/);
+    assert.match(out5b.next_steps[1], /--org-website "https:\/\/acme\.example"/);
 
     // 6. Confirm terms without --subdomain: auto-generates subdomain, retries collision, and completes.
     const step6 = makeContext(
@@ -286,6 +318,10 @@ describe("CLI flows", () => {
         "Agent Community",
         "--plan",
         "pro",
+        "--org-name",
+        "Acme Inc",
+        "--org-website",
+        "acme.example",
         "--accept-terms",
         "--accept-account-terms",
         "--json",
@@ -299,6 +335,8 @@ describe("CLI flows", () => {
       community_name: "Agent Community",
       subdomain: createPayloads[1].subdomain,
       plan: "pro",
+      company_name: "Acme Inc",
+      company_url: "https://acme.example",
       legal_agreed: true,
       email_opt_in: false,
       age_terms_agreed: true,
@@ -399,6 +437,10 @@ describe("CLI flows", () => {
         "Async",
         "--plan",
         "free",
+        "--org-name",
+        "Async Org",
+        "--org-website",
+        "async.example",
         "--accept-terms",
         "--no-wait",
         "--json",
@@ -451,6 +493,12 @@ describe("CLI flows", () => {
     const prompter: Prompter = {
       async text({ message }) {
         textPrompts.push(message);
+        if (message.includes("website")) {
+          return "agent-hub.example";
+        }
+        if (message.includes("Organization")) {
+          return "Agent Org";
+        }
         return "Agent Hub";
       },
       async select({ message, choices }) {
@@ -511,9 +559,15 @@ describe("CLI flows", () => {
     });
 
     assert.equal(await runCli(run.ctx), 0);
-    assert.deepEqual(textPrompts, ["Community name"]);
+    assert.deepEqual(textPrompts, [
+      "Community name",
+      "Organization name",
+      "Organization website (e.g. example.com)",
+    ]);
     assert.deepEqual(selectPrompts, ["Choose a plan"]);
     assert.equal(submittedPayload?.subdomain, "agent-hub");
+    assert.equal(submittedPayload?.company_name, "Agent Org");
+    assert.equal(submittedPayload?.company_url, "https://agent-hub.example");
     assert.equal(confirmMessages[0], "Do you accept these terms?");
     const output = run.stdout.text();
     assert.match(output, /Step 1 of 2: Community details/);
@@ -546,7 +600,13 @@ describe("CLI flows", () => {
       expiresAt: 1_700_003_600_000,
     });
 
-    const textAnswers = ["Custom Club", "taken-club", "custom-club"];
+    const textAnswers = [
+      "Custom Club",
+      "Custom Org",
+      "custom-org.example",
+      "taken-club",
+      "custom-club",
+    ];
     const selectAnswers = ["standard", "eu"] as const;
     const selectList = [...selectAnswers];
     const confirmAnswers = [true, false];
@@ -652,6 +712,8 @@ describe("CLI flows", () => {
     assert.equal(await runCli(run.ctx), 0);
     assert.deepEqual(textPrompts, [
       "Community name",
+      "Organization name",
+      "Organization website (e.g. example.com)",
       "Subdomain (.discourse.group)",
       "Subdomain (.discourse.group)",
     ]);
@@ -660,6 +722,8 @@ describe("CLI flows", () => {
     assert.equal(finalPayload?.plan, "standard");
     assert.equal(finalPayload?.region, "eu");
     assert.equal(finalPayload?.subdomain, "custom-club");
+    assert.equal(finalPayload?.company_name, "Custom Org");
+    assert.equal(finalPayload?.company_url, "https://custom-org.example");
     const output = run.stdout.text();
     assert.match(output, /Step 2 of 2: Review terms \(Pro Plan\)/);
     assert.match(output, /https:\/\/discourse\.org\/trial-terms/);
@@ -685,6 +749,10 @@ describe("CLI flows", () => {
         "Taken",
         "--plan",
         "free",
+        "--org-name",
+        "Taken Org",
+        "--org-website",
+        "taken.example",
         "--subdomain",
         "taken-one",
         "--accept-terms",

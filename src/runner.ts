@@ -51,6 +51,8 @@ Global options:
 Create options:
   --name <name>          Step 1: Community name (1-255 chars)
   --plan <plan>          Step 1: free | pro | standard | business
+  --org-name <name>      Step 1: Organization name (1-255 chars)
+  --org-website <url>    Step 1: Organization website domain or URL (e.g. example.com)
   --accept-terms         Step 2: Confirm Discourse Free/Trial Hosting Terms for chosen plan
   --accept-account-terms Step 2: Confirm 18+ age and Discourse User Terms (if not already agreed)
   --customize            Prompt interactively for custom subdomain and server region (TTY mode)
@@ -147,6 +149,8 @@ export async function runCli(ctx: RunContext): Promise<number> {
         name: { type: "string" },
         subdomain: { type: "string" },
         plan: { type: "string" },
+        "org-name": { type: "string" },
+        "org-website": { type: "string" },
         region: { type: "string" },
         customize: { type: "boolean" },
         "accept-terms": { type: "boolean" },

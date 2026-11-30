@@ -11,12 +11,14 @@ import {
 import {
   TERMS_URLS,
   generateCandidateSubdomain,
+  normalizeOrgWebsite,
   normalizePlan,
   normalizeRegion,
   resolveTierName,
   slugifySubdomain,
   termsUrlForPlan,
   validateCode,
+  validateOrgName,
   validateSubdomain,
   type Plan,
   type Region,
@@ -255,6 +257,8 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
   const rawName = stringFlag(env.rawValues, "name");
   const rawSubdomain = stringFlag(env.rawValues, "subdomain");
   const rawPlan = stringFlag(env.rawValues, "plan");
+  const rawOrgName = stringFlag(env.rawValues, "org-name");
+  const rawOrgWebsite = stringFlag(env.rawValues, "org-website");
   const rawRegion = stringFlag(env.rawValues, "region");
   const rawCoupon = stringFlag(env.rawValues, "coupon-code");
   const rawReferral = stringFlag(env.rawValues, "referral-code");
@@ -277,6 +281,36 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
       );
     }
     communityName = trimmed;
+  }
+
+  let orgName: string | undefined;
+  if (rawOrgName !== undefined) {
+    const validated = validateOrgName(rawOrgName);
+    if (!validated) {
+      return emitError(
+        env,
+        new ApiError(422, "invalid_input", [
+          "Organization name (--org-name) must contain between 1 and 255 characters.",
+        ]),
+        1,
+      );
+    }
+    orgName = validated;
+  }
+
+  let orgWebsite: string | undefined;
+  if (rawOrgWebsite !== undefined) {
+    const normalized = normalizeOrgWebsite(rawOrgWebsite);
+    if (!normalized) {
+      return emitError(
+        env,
+        new ApiError(422, "invalid_input", [
+          "Organization website (--org-website) must be a valid website domain or URL, like example.com.",
+        ]),
+        1,
+      );
+    }
+    orgWebsite = normalized;
   }
 
   let subdomain: string | undefined;
@@ -363,6 +397,12 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
     if (!plan) {
       missingStep1.push("plan");
     }
+    if (!orgName) {
+      missingStep1.push("org_name");
+    }
+    if (!orgWebsite) {
+      missingStep1.push("org_website");
+    }
 
     if (missingStep1.length > 0) {
       const ordered = orderedTierEntries(tiersMap);
@@ -371,6 +411,12 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
           ? `--name ${JSON.stringify(communityName)}`
           : '--name "<community name>"',
         plan ? `--plan ${plan}` : "--plan <plan>",
+        orgName
+          ? `--org-name ${JSON.stringify(orgName)}`
+          : '--org-name "<organization name>"',
+        orgWebsite
+          ? `--org-website ${JSON.stringify(orgWebsite)}`
+          : '--org-website "<example.com>"',
       ];
       if (subdomain) {
         step1Flags.push(`--subdomain ${subdomain}`);
@@ -394,9 +440,10 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
             trial_days: tier.trial_days,
             allows_region_selection: tier.allows_region_selection,
           })),
-          message: "Step 1: Choose a community name and plan before reviewing terms.",
+          message:
+            "Step 1: Choose a community name, plan, organization name, and organization website before reviewing terms.",
           next_steps: [
-            "Ask the user ONLY for their community name and desired plan (subdomain is auto-generated from the name unless they request a custom one).",
+            "Ask the user ONLY for their community name, desired plan, organization name, and organization website (subdomain is auto-generated from the name unless they request a custom one).",
             `Re-run with: ${step1Flags.join(" ")} (do not pass --accept-terms yet; Step 2 returns the exact terms URL for the chosen plan).`,
           ],
         });
@@ -424,7 +471,12 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
     }
 
     if (missingStep2.length > 0) {
-      const step2Flags = [`--name ${JSON.stringify(communityName!)}`, `--plan ${chosenPlan}`];
+      const step2Flags = [
+        `--name ${JSON.stringify(communityName!)}`,
+        `--plan ${chosenPlan}`,
+        `--org-name ${JSON.stringify(orgName!)}`,
+        `--org-website ${JSON.stringify(orgWebsite!)}`,
+      ];
       if (subdomain) {
         step2Flags.push(`--subdomain ${subdomain}`);
       }
@@ -478,7 +530,7 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
       prompter = env.ctx.prompterFactory();
       env.ctx.stdout.write(`Signed in as ${info.user.email || info.user.username}\n`);
 
-      if (!communityName || !plan || (customize && (!subdomain || !region))) {
+      if (!communityName || !plan || !orgName || !orgWebsite || (customize && (!subdomain || !region))) {
         env.ctx.stdout.write("\nStep 1 of 2: Community details\n");
       }
 
@@ -506,6 +558,32 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
           })),
         });
         plan = normalizePlan(selected) ?? "free";
+      }
+
+      if (!orgName) {
+        const answer = await prompter.text({
+          message: "Organization name",
+          validate(value) {
+            if (!validateOrgName(value)) {
+              return "Organization name must be between 1 and 255 characters.";
+            }
+            return undefined;
+          },
+        });
+        orgName = validateOrgName(answer)!;
+      }
+
+      if (!orgWebsite) {
+        const answer = await prompter.text({
+          message: "Organization website (e.g. example.com)",
+          validate(value) {
+            if (!normalizeOrgWebsite(value)) {
+              return "Enter a valid website domain, like example.com.";
+            }
+            return undefined;
+          },
+        });
+        orgWebsite = normalizeOrgWebsite(answer)!;
       }
 
       if (customize) {
@@ -575,6 +653,8 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
             subdomain: currentSubdomain,
             plan: finalPlan,
             ...(finalPlan !== "free" && region ? { region } : {}),
+            ...(orgName ? { company_name: orgName } : {}),
+            ...(orgWebsite ? { company_url: orgWebsite } : {}),
             legal_agreed: true,
             ...(needsAccountTerms ? { age_terms_agreed: true, user_terms_agreed: true } : {}),
             email_opt_in: emailOptIn,

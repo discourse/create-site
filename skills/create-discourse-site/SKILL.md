@@ -10,7 +10,7 @@ Use the `@discourse/create-site` CLI in `--json` mode to authenticate via Discou
 ## Rules
 
 1. **Always pass `--json`** so the CLI never blocks waiting for interactive stdin and returns structured exit codes (`0` = success, `1` = error, `2` = user action required).
-2. **Two-step create flow:** Ask **only** for the community name and desired plan (`free`, `pro`, `business`) first. Once Step 2 returns `terms_urls`, present those exact URLs and wait for explicit user agreement before passing `--accept-terms` / `--accept-account-terms`.
+2. **Two-step create flow:** Ask **only** for the community name, desired plan (`free`, `pro`, `business`), organization name, and organization website first. Once Step 2 returns `terms_urls`, present those exact URLs and wait for explicit user agreement before passing `--accept-terms` / `--accept-account-terms`.
 3. **Skip subdomain and region by default:** Subdomain is auto-generated from the community name (with automatic collision retry), and region defaults to `global`. Only pass `--subdomain` or `--region` if the user explicitly asks to customize them.
 4. **Never inspect or echo credentials:** Do not read `state.json` or print raw `access_token` or `device_code` values.
 
@@ -28,7 +28,7 @@ npx -y @discourse/create-site create --json
   - Show the user `verification_uri_complete` and `user_code` and ask them to approve in their browser (or run `npx -y @discourse/create-site auth start --signup --json` if they need a new Discourse ID account).
   - After they approve, run `npx -y @discourse/create-site auth poll --json`, then re-run `npx -y @discourse/create-site create --json`.
 - If exit code `2` with `code: "missing_input"` (`step: 1`):
-  - From `available_plans`, ask the user only for their **community name** and **plan** (`free`, `pro`, or `business`; mention the trial duration for paid plans).
+  - From `available_plans`, ask the user only for their **community name** (`--name`), **plan** (`--plan`: `free`, `pro`, or `business`; mention the trial duration for paid plans), **organization name** (`--org-name`), and **organization website** (`--org-website`, e.g. `example.com`).
 
 ### 2. Fetch plan-specific legal terms
 
@@ -38,6 +38,8 @@ Run:
 npx -y @discourse/create-site create \
   --name "<Community Name>" \
   --plan <plan> \
+  --org-name "<Organization Name>" \
+  --org-website "<example.com>" \
   [--subdomain "<custom-slug>"] \
   [--region <global|eu>] \
   --json
@@ -53,6 +55,8 @@ After explicit confirmation, run:
 npx -y @discourse/create-site create \
   --name "<Community Name>" \
   --plan <plan> \
+  --org-name "<Organization Name>" \
+  --org-website "<example.com>" \
   --accept-terms \
   [--accept-account-terms] \
   [--subdomain "<custom-slug>"] \

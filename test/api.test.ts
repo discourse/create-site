@@ -152,6 +152,8 @@ describe("API client", () => {
         subdomain: "test-site",
         plan: "pro",
         region: "eu",
+        company_name: "Acme Inc",
+        company_url: "https://acme.example",
         legal_agreed: true,
         age_terms_agreed: true,
         user_terms_agreed: true,
@@ -175,7 +177,10 @@ describe("API client", () => {
     assert.equal("referral_code" in sentBody, false);
     assert.equal(sentBody.plan, "pro");
     assert.equal(sentBody.region, "eu");
+    assert.equal(sentBody.company_name, "Acme Inc");
+    assert.equal(sentBody.company_url, "https://acme.example");
 
+    let omittedBody: Record<string, unknown> = {};
     await assert.rejects(
       () =>
         createSite(
@@ -188,11 +193,16 @@ describe("API client", () => {
             legal_agreed: true,
           },
           {
-            fetchImpl: async () => jsonResponse(422, { errors: ["Subdomain is already taken."] }),
+            fetchImpl: async (_url, init) => {
+              omittedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+              return jsonResponse(422, { errors: ["Subdomain is already taken."] });
+            },
           },
         ),
       (err: unknown) => err instanceof ApiError && err.code === "subdomain_taken",
     );
+    assert.equal("company_name" in omittedBody, false);
+    assert.equal("company_url" in omittedBody, false);
 
     await assert.rejects(
       () =>

@@ -57,6 +57,8 @@ export interface CreateSiteInput {
   subdomain: string;
   plan: Plan;
   region?: Region;
+  company_name?: string;
+  company_url?: string;
   legal_agreed: boolean;
   age_terms_agreed?: boolean;
   user_terms_agreed?: boolean;
@@ -479,6 +481,12 @@ export async function createSite(
 
   if (input.region) {
     requestBody.region = input.region;
+  }
+  if (input.company_name) {
+    requestBody.company_name = input.company_name;
+  }
+  if (input.company_url) {
+    requestBody.company_url = input.company_url;
   }
   if (input.age_terms_agreed === true) {
     requestBody.age_terms_agreed = true;

@@ -7,6 +7,7 @@ import {
   SUBDOMAIN_REGEX,
   generateCandidateSubdomain,
   normalizeIdUrl,
+  normalizeOrgWebsite,
   normalizePlan,
   normalizeRegion,
   resolveClientId,
@@ -14,6 +15,7 @@ import {
   slugifySubdomain,
   termsUrlForPlan,
   validateCode,
+  validateOrgName,
   validateSubdomain,
 } from "../src/config.js";
 
@@ -117,5 +119,29 @@ describe("config helpers", () => {
     assert.equal(termsUrlForPlan("free"), "https://discourse.org/free-terms");
     assert.equal(termsUrlForPlan("pro"), "https://discourse.org/trial-terms");
     assert.equal(termsUrlForPlan("business"), "https://discourse.org/trial-terms");
+  });
+
+  it("validates organization names and normalizes organization websites", () => {
+    assert.equal(validateOrgName("  ExampleCo  "), "ExampleCo");
+    assert.equal(validateOrgName(""), undefined);
+    assert.equal(validateOrgName("   "), undefined);
+    assert.equal(validateOrgName("a".repeat(256)), undefined);
+
+    assert.equal(normalizeOrgWebsite("example.com"), "https://example.com");
+    assert.equal(normalizeOrgWebsite("  http://example-co.com/about  "), "https://example-co.com/about");
+    assert.equal(normalizeOrgWebsite("https://sub.example.co.uk"), "https://sub.example.co.uk");
+
+    for (const invalid of [
+      "",
+      "   ",
+      "exampleco",
+      "ftp://example.com",
+      "user:pass@example.com",
+      "example.com/with space",
+      "localhost",
+      `example.com/${"a".repeat(250)}`,
+    ]) {
+      assert.equal(normalizeOrgWebsite(invalid), undefined, `Expected "${invalid}" to be invalid`);
+    }
   });
 });

@@ -5,7 +5,7 @@ Follow this playbook when provisioning a Discourse hosted site on behalf of a us
 ## Rules
 
 1. **Always pass `--json`** so the CLI never blocks waiting for interactive stdin and returns structured exit codes (`0` = done, `1` = error, `2` = user action required).
-2. **Two-step create flow:** Ask ONLY for community name and plan first, then show the plan-specific terms URLs in a separate confirmation message before creating the site.
+2. **Two-step create flow:** Ask ONLY for community name, plan, organization name, and organization website first, then show the plan-specific terms URLs in a separate confirmation message before creating the site.
 3. **Never invent or auto-accept legal terms.** Only pass `--accept-terms` and `--accept-account-terms` after the user explicitly confirms the URLs returned in Step 2 (`terms_urls`).
 4. **Skip subdomain and region by default:** Subdomain is automatically generated from the community name (with automatic collision retry), and region defaults to `global`. Only pass `--subdomain` or `--region` if the user explicitly asks to customize them.
 5. **Never inspect or echo `state.json`.** Raw `access_token` and `device_code` values are intentionally omitted from CLI output.
@@ -24,6 +24,8 @@ discourse-create-site create --json
   - From `available_plans`, ask the user **ONLY** for:
     - Community name (`--name`)
     - Desired plan (`--plan`: `free`, `pro`, `business`; mention trial duration for paid plans)
+    - Organization name (`--org-name`)
+    - Organization website (`--org-website`, e.g. `example.com`)
   - Do **not** ask for subdomain or server region unless the user brings them up.
 
 ### 2. Fetch Step 2 terms for the chosen plan
@@ -32,6 +34,8 @@ Run:
 discourse-create-site create \
   --name "<Community Name>" \
   --plan <plan> \
+  --org-name "<Organization Name>" \
+  --org-website "<example.com>" \
   [--subdomain "<custom-slug>"] \
   [--region <global|eu>] \
   --json
@@ -45,6 +49,8 @@ Once confirmed, run:
 discourse-create-site create \
   --name "<Community Name>" \
   --plan <plan> \
+  --org-name "<Organization Name>" \
+  --org-website "<example.com>" \
   --accept-terms \
   [--accept-account-terms] \
   [--subdomain "<custom-slug>"] \

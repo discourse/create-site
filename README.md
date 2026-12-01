@@ -58,19 +58,26 @@ In `--json` or non-TTY mode, the CLI **never blocks waiting for stdin** and **ne
    ```
    (Or use `--no-wait` for a single non-blocking poll returning exit `2` `authorization_pending` while waiting.)
 
-3. **Step 1 — Collect community name & plan:**
-   Running `create --json` with missing inputs exits `2` (`step: 1`, `code: "missing_input"`) returning `available_plans`. Ask the user ONLY for their community name and desired plan (subdomain is auto-generated from the name unless they explicitly request `--subdomain`; region defaults to `global` unless overridden with `--region`).
+3. **Step 1 — Collect community name, plan, and organization details:**
+   Running `create --json` with missing inputs exits `2` (`step: 1`, `code: "missing_input"`) returning `available_plans`. Ask the user ONLY for their community name, desired plan, organization name (`--org-name`), and organization website (`--org-website`) (subdomain is auto-generated from the name unless they explicitly request `--subdomain`; region defaults to `global` unless overridden with `--region`).
 
 4. **Step 2 — Show plan-specific terms & provision:**
-   Run with `--name` and `--plan` (without `--accept-terms` yet):
+   Run with `--name`, `--plan`, `--org-name`, and `--org-website` (without `--accept-terms` yet):
    ```bash
-   discourse-create-site create --name "My Community" --plan free --json
+   discourse-create-site create \
+     --name "My Community" \
+     --plan free \
+     --org-name "ExampleCo" \
+     --org-website "example.com" \
+     --json
    ```
    This exits `2` (`step: 2`, `code: "terms_required"`) with the exact `terms_urls` for that plan (`free-terms` or `trial-terms`, plus `user` 18+ terms if needed). After the user confirms, re-run with acceptance flags:
    ```bash
    discourse-create-site create \
      --name "My Community" \
      --plan free \
+     --org-name "ExampleCo" \
+     --org-website "example.com" \
      --accept-terms \
      --accept-account-terms \
      --json

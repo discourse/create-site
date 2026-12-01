@@ -21,6 +21,7 @@ export const TERMS_URLS = {
 } as const;
 
 export const SUBDOMAIN_REGEX = /^(?=[a-z0-9])(?=[a-z0-9-]{2,49}$)[a-z0-9-]+[a-z0-9]$/;
+export const ORG_WEBSITE_HOST_REGEX = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i;
 export const CODE_REGEX = /^[a-zA-Z0-9_-]{1,50}$/;
 
 export const VALID_PLANS = ["free", "pro", "standard", "business"] as const;
@@ -185,6 +186,45 @@ export function slugifySubdomain(communityName: string): string {
 export function validateCode(raw: string): string | undefined {
   const trimmed = raw.trim();
   return CODE_REGEX.test(trimmed) ? trimmed : undefined;
+}
+
+export function validateOrgName(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 255) {
+    return undefined;
+  }
+  return trimmed;
+}
+
+export function normalizeOrgWebsite(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !/^https?:\/\//i.test(trimmed)) {
+    return undefined;
+  }
+
+  const normalized = `https://${trimmed.replace(/^https?:\/\//i, "")}`;
+  if (normalized.length > 255 || /\s/.test(normalized)) {
+    return undefined;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(normalized);
+  } catch {
+    return undefined;
+  }
+
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+    return undefined;
+  }
+  if (!ORG_WEBSITE_HOST_REGEX.test(parsed.hostname)) {
+    return undefined;
+  }
+
+  return normalized;
 }
 
 export function termsUrlForPlan(plan: Plan): string {

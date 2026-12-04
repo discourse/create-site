@@ -42,6 +42,7 @@ describe("MCP setup and agent detection", () => {
 
   it("builds in-session MCP handoff guidance without printing external CLI commands", () => {
     const setup = buildMcpSetup("https://my-forum.discourse.group/some/path", "my-forum", {});
+    assert.equal(setup.optional, true);
     assert.equal(
       setup.admin_mcp_url,
       "https://my-forum.discourse.group/admin/config/mcp/settings",
@@ -58,6 +59,7 @@ describe("MCP setup and agent detection", () => {
       "Restart your coding agents after the setup. Most agents read their skills directory and MCP configuration at startup.",
     );
     assert.equal(setup.post_setup_note, POST_MCP_SETUP_NOTE);
+    assert.match(setup.agent_instructions, /^Secondary \(optional\):/);
     assert.match(setup.agent_instructions, /Do NOT tell the user to run a separate command outside this session/);
     assert.match(setup.agent_instructions, /now add mcp support/);
     assert.match(setup.agent_instructions, /https:\/\/my-forum\.discourse\.group\/mcp/);
@@ -72,6 +74,7 @@ describe("MCP setup and agent detection", () => {
     });
 
     const formatted = formatMcpGuidance(setup);
+    assert.match(formatted, /^Optional \(secondary\): Enable Discourse MCP on your new community:/m);
     assert.equal(formatted.includes("claude mcp add"), false);
     assert.equal(formatted.includes("codex mcp add"), false);
     assert.match(formatted, /^\s+https:\/\/my-forum\.discourse\.group\/admin\/config\/mcp\/settings$/m);

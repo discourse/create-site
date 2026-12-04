@@ -1,11 +1,11 @@
 ---
 name: create-discourse-site
-description: Provision a new hosted Discourse community (Free, Pro, or Business) via Discourse ID and connect Discourse MCP using @discourse/create-site. Use when the user asks to create, start, spin up, or host a Discourse forum or community.
+description: Provision a new hosted Discourse community (Free, Pro, or Business) via Discourse ID, guide external AI bot onboarding, and optionally connect Discourse MCP using @discourse/create-site. Use when the user asks to create, start, spin up, or host a Discourse forum or community.
 ---
 
 # Create a Hosted Discourse Community
 
-Use the `@discourse/create-site` CLI in `--json` mode to authenticate via Discourse ID (RFC 8628 device flow), provision a hosted community, and configure Discourse MCP in-session.
+Use the `@discourse/create-site` CLI in `--json` mode to authenticate via Discourse ID (RFC 8628 device flow), provision a hosted community, guide external AI bot onboarding (`bot_setup`), and optionally configure Discourse MCP (`mcp_setup`) in-session.
 
 ## Rules
 
@@ -71,9 +71,10 @@ Pass `--accept-account-terms` only when `user_terms_needed` was `true`.
 Once `create` exits `0`:
 
 1. **Share ONLY `redirect_url`** as a clickable link so the user can claim and sign in to their admin account (do not also share the bare `https://<subdomain>.discourse.group` URL).
-2. Next, tell the user that after completing admin sign-in they should enable MCP (`mcp_server_enabled`) at `mcp_setup.admin_mcp_url` (`<site_origin>/admin/config/mcp/settings`), then reply `"now add mcp support"`. **Do not** tell the user to run a separate CLI command outside the session.
-3. When the user replies `"now add mcp support"`, follow `mcp_setup.agent_instructions` (using `mcp_setup.client_instructions` as reference) to configure `mcp_setup.mcp_endpoint` directly.
-4. Once MCP setup is confirmed, include this note:
+2. **Recommend connecting an external AI bot first (`bot_setup`, available on Free, Pro, and Business plans):** Tell the user that after admin sign-in, they should open `bot_setup.admin_connect_bot_url` (`<site_origin>/admin/plugins/discourse-ai/ai-agents/external/new`, **Admin -> Plugins -> AI -> Agents -> Connect bot**), choose **"Create a new bot"** (keeping **"Generate an API key"** checked), click **Connect bot**, and click **"Enable AI bot"** if turned off. Have them store the one-time Bot API key securely (`Api-Key` and `Api-Username` headers; never ask them to paste raw keys in chat), click **"Copy instructions"** to paste them into their bot agent or service, and test with **"Talk to this bot"**.
+3. **Optional (secondary) Discourse MCP (`mcp_setup`):** Only if they also or instead want Discourse MCP, tell them to enable `mcp_server_enabled` at `mcp_setup.admin_mcp_url` (`<site_origin>/admin/config/mcp/settings`), then reply `"now add mcp support"`. **Do not** tell the user to run a separate CLI command outside the session.
+4. When the user replies `"now add mcp support"`, follow `mcp_setup.agent_instructions` (using `mcp_setup.client_instructions` as reference) to configure `mcp_setup.mcp_endpoint` directly.
+5. Once MCP setup is confirmed, include this note:
 
 > Restart your coding agents after the setup. Most agents read their skills directory and MCP configuration at startup.
 

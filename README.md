@@ -82,7 +82,7 @@ In `--json` or non-TTY mode, the CLI **never blocks waiting for stdin** and **ne
      --accept-account-terms \
      --json
    ```
-   Pass `--subdomain <slug>` and `--region <global|eu>` only if requested (or `--customize` in interactive TTY mode to be prompted for them). On completion, exits `0` with `redirect_url` (one-time admin sign-in invite link), `user_handoff` guidance (share ONLY `redirect_url` directly with the user, not the bare site URL), and `mcp_setup` tailored to the detected agent client or generic Streamable HTTP MCP configuration.
+   Pass `--subdomain <slug>` and `--region <global|eu>` only if requested (or `--customize` in interactive TTY mode to be prompted for them). On completion, exits `0` with `redirect_url` (one-time admin sign-in invite link), `user_handoff` guidance (share ONLY `redirect_url` directly with the user, not the bare site URL), primary `bot_setup` onboarding guidance for external AI bots (Free, Pro, and Business plans), and optional secondary `mcp_setup` tailored to the detected agent client or generic Streamable HTTP MCP configuration.
 
 ## Commands
 
@@ -104,15 +104,26 @@ In `--json` or non-TTY mode, the CLI **never blocks waiting for stdin** and **ne
 | `--config-dir` | `DISCOURSE_CREATE_SITE_CONFIG_DIR` | Credential storage dir | `$XDG_CONFIG_HOME/discourse-create-site` or `~/.config/discourse-create-site` |
 | `--token` | `DISCOURSE_ID_TOKEN` | Explicit Bearer access token | Stored host token |
 
-## Post-Provisioning MCP Setup
+## Post-Provisioning External AI Bot Setup (Recommended)
 
-Newly provisioned sites do not enable Discourse's built-in MCP server by default yet. Once the user opens `redirect_url` directly and finishes admin sign-in:
+After opening `redirect_url` directly and completing admin sign-in, the recommended way to connect an AI agent (available on Free, Pro, and Business plans) is an external AI bot:
+
+1. Visit `<site_origin>/admin/plugins/discourse-ai/ai-agents/external/new` (**Admin -> Plugins -> AI -> Agents -> Connect bot**).
+2. Choose **"Create a new bot"** (keep **"Generate an API key"** checked) and click **Connect bot**. Click **"Enable AI bot"** if AI bot functionality is turned off.
+3. Store the one-time Bot API key in your secret config (sent with `Api-Key` and `Api-Username` headers; never echo raw keys in chat), click **"Copy instructions"**, and paste those instructions into your bot agent or service.
+4. Test the connection with **"Talk to this bot"**.
+
+`bot_setup` in `--json` output provides `recommended: true`, `admin_connect_bot_url`, `admin_bots_url`, `admin_ai_agents_url`, `auth_headers`, `key_scope`, `agent_instructions`, and `steps`.
+
+## Post-Provisioning MCP Setup (Optional / Secondary)
+
+If you also or instead want direct MCP access, newly provisioned sites do not enable Discourse's built-in MCP server by default. Once the user opens `redirect_url` directly and finishes admin sign-in:
 
 1. Visit `<site_origin>/admin/config/mcp/settings` and enable MCP (`mcp_server_enabled`).
 2. Reply `"now add mcp support"` inside your AI agent session so the agent configures `<site_origin>/mcp` (Streamable HTTP, OAuth discovery at `<site_origin>/.well-known/oauth-protected-resource/mcp`) for you without needing to run an external CLI command.
 3. After MCP setup is confirmed: Restart your coding agents after the setup. Most agents read their skills directory and MCP configuration at startup.
 
-`mcp_setup` in `--json` output includes `admin_mcp_url`, `user_prompt_suggestion` (`"now add mcp support"`), `agent_instructions`, `post_setup_note`, and `client_instructions` as a reference for the detected agent client (or generic Streamable HTTP configuration).
+`mcp_setup` in `--json` output includes `optional: true`, `admin_mcp_url`, `user_prompt_suggestion` (`"now add mcp support"`), `agent_instructions`, `post_setup_note`, and `client_instructions` as a reference for the detected agent client (or generic Streamable HTTP configuration).
 
 ## Development
 

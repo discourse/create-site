@@ -23,6 +23,7 @@ export const POST_MCP_SETUP_NOTE =
   "Restart your coding agents after the setup. Most agents read their skills directory and MCP configuration at startup.";
 
 export interface McpSetupInfo {
+  optional: true;
   enabled_by_default: false;
   admin_mcp_url: string;
   site_setting: "mcp_server_enabled";
@@ -159,6 +160,7 @@ export function buildMcpSetup(
   const userPromptSuggestion = "now add mcp support" as const;
 
   return {
+    optional: true,
     enabled_by_default: false,
     admin_mcp_url: adminMcpUrl,
     site_setting: "mcp_server_enabled",
@@ -166,7 +168,7 @@ export function buildMcpSetup(
     mcp_endpoint: mcpEndpoint,
     oauth_metadata_url: oauthMetadataUrl,
     user_prompt_suggestion: userPromptSuggestion,
-    agent_instructions: `Do NOT tell the user to run a separate command outside this session. Tell the user to enable MCP (\`mcp_server_enabled\`) at ${adminMcpUrl} after admin sign-in, then reply "${userPromptSuggestion}". When the user replies, add/configure the remote Streamable HTTP MCP server "${subdomain}" for ${mcpEndpoint} (OAuth discovery: ${oauthMetadataUrl}) directly in this environment. Once MCP setup is confirmed, include this note: "${POST_MCP_SETUP_NOTE}"`,
+    agent_instructions: `Secondary (optional): Only follow these steps if the user asks to configure Discourse MCP instead of or in addition to connecting an external AI bot. Do NOT tell the user to run a separate command outside this session. Tell the user to enable MCP (\`mcp_server_enabled\`) at ${adminMcpUrl} after admin sign-in, then reply "${userPromptSuggestion}". When the user replies, add/configure the remote Streamable HTTP MCP server "${subdomain}" for ${mcpEndpoint} (OAuth discovery: ${oauthMetadataUrl}) directly in this environment. Once MCP setup is confirmed, include this note: "${POST_MCP_SETUP_NOTE}"`,
     post_setup_note: POST_MCP_SETUP_NOTE,
     detected_client: detectedClient,
     steps: [
@@ -180,7 +182,7 @@ export function buildMcpSetup(
 
 export function formatMcpGuidance(setup: McpSetupInfo): string {
   return [
-    "Enable Discourse MCP on your new community:",
+    "Optional (secondary): Enable Discourse MCP on your new community:",
     `  1. ${setup.steps[0]}`,
     "  2. Once admin sign-in is complete, enable MCP (`mcp_server_enabled`):",
     `     ${setup.admin_mcp_url}`,

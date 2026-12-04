@@ -1,4 +1,5 @@
 import { ApiError, getSiteStatus, waitForSiteReady, type SiteStatusResponse } from "../api.js";
+import { buildBotSetup, formatBotGuidance } from "../bot-setup.js";
 import { buildMcpSetup, formatMcpGuidance } from "../mcp.js";
 import { isInteractive, writeJson } from "../output.js";
 import type { CommandEnvironment } from "../types.js";
@@ -62,10 +63,11 @@ export async function runStatusCommand(env: CommandEnvironment): Promise<number>
       });
     }
 
-    const mcpSetup =
-      site.status === "ready"
-        ? buildMcpSetup(site.site_url, site.subdomain, env.ctx.env)
-        : undefined;
+    const isReady = site.status === "ready";
+    const botSetup = isReady ? buildBotSetup(site.site_url) : undefined;
+    const mcpSetup = isReady
+      ? buildMcpSetup(site.site_url, site.subdomain, env.ctx.env)
+      : undefined;
 
     if (env.options.json) {
       if (site.status === "ready" && site.redirect_url) {
@@ -74,12 +76,14 @@ export async function runStatusCommand(env: CommandEnvironment): Promise<number>
           ok: true,
           ...rest,
           user_handoff: USER_HANDOFF_MESSAGE,
+          bot_setup: botSetup,
           mcp_setup: mcpSetup,
         });
       } else {
         writeJson(env.ctx.stdout, {
           ok: true,
           ...site,
+          ...(botSetup ? { bot_setup: botSetup } : {}),
           ...(mcpSetup ? { mcp_setup: mcpSetup } : {}),
         });
       }
@@ -98,7 +102,7 @@ export async function runStatusCommand(env: CommandEnvironment): Promise<number>
       env.ctx.stdout.write(`Site URL: ${site.site_url}\n`);
     }
 
-    if (mcpSetup) {
+    if (botSetup && mcpSetup) {
       if (site.redirect_url && !env.options.noOpen) {
         if (env.options.open) {
           env.ctx.openBrowser(site.redirect_url);
@@ -118,7 +122,7 @@ export async function runStatusCommand(env: CommandEnvironment): Promise<number>
         }
       }
 
-      env.ctx.stdout.write(`\n${formatMcpGuidance(mcpSetup)}\n`);
+      env.ctx.stdout.write(`\n${formatBotGuidance(botSetup)}\n\n${formatMcpGuidance(mcpSetup)}\n`);
     }
 
     return 0;

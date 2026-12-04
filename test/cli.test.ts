@@ -347,6 +347,24 @@ describe("CLI flows", () => {
     assert.equal("site_url" in out6, false);
     assert.equal(out6.redirect_url, "https://agent-community-1.discourse.group/invites/accept/abc");
     assert.match(out6.user_handoff, /Share ONLY redirect_url/i);
+    assert.equal(out6.bot_setup.recommended, true);
+    assert.equal(
+      out6.bot_setup.admin_connect_bot_url,
+      "https://agent-community-1.discourse.group/admin/plugins/discourse-ai/ai-agents/external/new",
+    );
+    assert.equal(
+      out6.bot_setup.admin_bots_url,
+      "https://agent-community-1.discourse.group/admin/users/list/bots",
+    );
+    assert.equal(
+      out6.bot_setup.admin_ai_agents_url,
+      "https://agent-community-1.discourse.group/admin/plugins/discourse-ai/ai-agents",
+    );
+    assert.deepEqual(out6.bot_setup.auth_headers, ["Api-Key", "Api-Username"]);
+    assert.equal(out6.bot_setup.key_scope, "global_single_bot");
+    assert.match(out6.bot_setup.agent_instructions, /Free, Pro, and Business/);
+    assert.match(out6.bot_setup.agent_instructions, /Talk to this bot/);
+    assert.equal(out6.mcp_setup.optional, true);
     assert.equal(out6.mcp_setup.site_setting, "mcp_server_enabled");
     assert.equal(out6.mcp_setup.user_prompt_suggestion, "now add mcp support");
     assert.equal(
@@ -464,6 +482,12 @@ describe("CLI flows", () => {
     assert.equal("site_url" in ready, false);
     assert.equal(ready.redirect_url, "https://async.discourse.group/invites/accept/xyz");
     assert.match(ready.user_handoff, /Share ONLY redirect_url/i);
+    assert.equal(ready.bot_setup.recommended, true);
+    assert.equal(
+      ready.bot_setup.admin_connect_bot_url,
+      "https://async.discourse.group/admin/plugins/discourse-ai/ai-agents/external/new",
+    );
+    assert.equal(ready.mcp_setup.optional, true);
     assert.equal(ready.mcp_setup.mcp_endpoint, "https://async.discourse.group/mcp");
     assert.equal(ready.mcp_setup.detected_client.id, "codex");
     assert.equal(
@@ -576,6 +600,17 @@ describe("CLI flows", () => {
     assert.doesNotMatch(output, /User Terms/);
     assert.match(output, /Admin sign-in link/);
     assert.doesNotMatch(output, /^Site URL:/m);
+    assert.match(output, /Recommended: Connect an external AI bot/);
+    assert.match(
+      output,
+      /https:\/\/agent-hub\.discourse\.group\/admin\/plugins\/discourse-ai\/ai-agents\/external\/new/,
+    );
+    assert.match(output, /Talk to this bot/);
+    assert.match(output, /Optional \(secondary\): Enable Discourse MCP on your new community:/);
+    assert.ok(
+      output.indexOf("/admin/plugins/discourse-ai/ai-agents/external/new") <
+        output.indexOf("/admin/config/mcp/settings"),
+    );
     assert.match(output, /mcp_server_enabled/);
     assert.match(output, /now add mcp support/);
     assert.match(output, /https:\/\/agent-hub\.discourse\.group\/mcp/);

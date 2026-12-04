@@ -23,6 +23,7 @@ import {
   type Plan,
   type Region,
 } from "../config.js";
+import { buildBotSetup, formatBotGuidance } from "../bot-setup.js";
 import { buildMcpSetup, formatMcpGuidance } from "../mcp.js";
 import { isInteractive, writeJson } from "../output.js";
 import type { Prompter } from "../prompts.js";
@@ -724,7 +725,7 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
       return 0;
     }
 
-    // Step E: Poll until ready and print handoff + MCP setup instructions.
+    // Step E: Poll until ready and print handoff + external AI bot and optional MCP setup instructions.
     let printedWaiting = false;
     const ready = await waitForSiteReady(env.options.idUrl, accessToken, created.token, {
       timeoutSeconds: env.options.timeoutSeconds ?? 300,
@@ -746,6 +747,7 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
       env.ctx.stderr.write("\n");
     }
 
+    const botSetup = buildBotSetup(ready.site_url);
     const mcpSetup = buildMcpSetup(ready.site_url, ready.subdomain, env.ctx.env);
 
     if (env.options.json) {
@@ -758,6 +760,7 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
           subdomain: ready.subdomain,
           redirect_url: ready.redirect_url,
           user_handoff: USER_HANDOFF_MESSAGE,
+          bot_setup: botSetup,
           mcp_setup: mcpSetup,
         });
       } else {
@@ -769,6 +772,7 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
           subdomain: ready.subdomain,
           site_url: ready.site_url,
           redirect_url: ready.redirect_url,
+          bot_setup: botSetup,
           mcp_setup: mcpSetup,
         });
       }
@@ -801,7 +805,7 @@ export async function runCreateCommand(env: CommandEnvironment): Promise<number>
       }
     }
 
-    env.ctx.stdout.write(`\n${formatMcpGuidance(mcpSetup)}\n`);
+    env.ctx.stdout.write(`\n${formatBotGuidance(botSetup)}\n\n${formatMcpGuidance(mcpSetup)}\n`);
     return 0;
   } catch (error) {
     return emitError(env, error, 1);

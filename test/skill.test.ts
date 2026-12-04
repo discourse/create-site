@@ -21,7 +21,11 @@ describe("create-discourse-site Agent Skill", () => {
     assert.ok(content.includes("--org-name"));
     assert.ok(content.includes("--org-website"));
     assert.ok(content.includes("redirect_url"));
+    assert.ok(content.includes("bot_setup"));
+    assert.ok(content.includes("/admin/plugins/discourse-ai/ai-agents/external/new"));
+    assert.ok(content.includes("Talk to this bot"));
     assert.ok(content.includes("now add mcp support"));
+    assert.match(content, /Optional \(secondary\).*mcp/i);
     assert.ok(content.includes("https://id.discourse.com/auth.md"));
     assert.ok(content.includes(POST_MCP_SETUP_NOTE));
   });
